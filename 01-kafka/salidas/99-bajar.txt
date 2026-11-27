@@ -1,0 +1,12 @@
+
+========== Lo que se va a bajar (proyecto lnsv)  [05:24:05] ==========
+NAME           IMAGE                 COMMAND                  SERVICE   CREATED              STATUS                        PORTS
+lnsv-kafka-1   apache/kafka:latest   "/__cacert_entrypoin…"   kafka     About a minute ago   Up About a minute (healthy)   9092/tcp, 127.0.0.1:19092->19092/tcp
+
+========== Bajar  [05:24:05] ==========
+ Container lnsv-kafka-1 Stopping 
+ Container lnsv-kafka-1 Stopped 
+ Container lnsv-kafka-1 Removing 
+ Container lnsv-kafka-1 Removed 
+ Network lnsv_default Removing 
+ Network lnsv_default Removed 

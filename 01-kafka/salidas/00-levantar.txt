@@ -1,0 +1,25 @@
+
+========== ¿Está libre el puerto 19092?  [05:22:34] ==========
+libre
+
+========== Levantar (proyecto lnsv)  [05:22:34] ==========
+$ docker compose -p lnsv -f compose.yaml up -d --wait
+ Network lnsv_default Creating 
+ Network lnsv_default Created 
+ Container lnsv-kafka-1 Creating 
+ Container lnsv-kafka-1 Created 
+ Container lnsv-kafka-1 Starting 
+ Container lnsv-kafka-1 Started 
+ Container lnsv-kafka-1 Waiting 
+ Container lnsv-kafka-1 Healthy 
+NAME           IMAGE                 COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+lnsv-kafka-1   apache/kafka:latest   "/__cacert_entrypoin…"   kafka     7 seconds ago   Up 6 seconds (healthy)   9092/tcp, 127.0.0.1:19092->19092/tcp
+
+========== Versiones  [05:22:41] ==========
+$ docker compose -p lnsv exec kafka /opt/kafka/bin/kafka-topics.sh --version
+4.3.1
+$ kcat -V
+kcat - Apache Kafka producer and consumer tool
+https://github.com/edenhill/kcat
+Copyright (c) 2014-2021, Magnus Edenhill
+Version 1.7.0 (JSON, Avro, Transactions, IncrementalAssign, librdkafka 2.16.0 builtin.features=gzip,snappy,ssl,sasl,regex,lz4,sasl_gssapi,sasl_plain,sasl_scram,plugins,zstd,sasl_oauthbearer,http,oidc)

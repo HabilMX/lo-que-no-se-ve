@@ -1,0 +1,84 @@
+
+========== 0. Tópico de cobros (1 partición, para leerlo fácil) y 6 cobros  [05:22:51] ==========
+Created topic lnsv-cobros.
+
+========== 1. Un consumidor lee SIN confirmar… y se muere  [05:22:52] ==========
+-- dónde queda cada llave (kcat -X dump: «Global config» la lee el consumidor de grupo) --
+# Global config
+enable.auto.commit = true
+enable.auto.offset.store = false
+# Topic config
+auto.commit.enable = true
+$ kcat -b 127.0.0.1:19092 -X auto.offset.reset=earliest -X enable.auto.offset.store=false -X session.timeout.ms=10000 -f 'leí offset %o · %k · %s\n' -G lnsv-facturacion lnsv-cobros &
+$ kill -9 28154   # sin cerrar: no se despide del grupo ni confirma nada
+[05:23:00] murió
+-- lo que alcanzó a leer --
+leí offset 0 · COB-01 · ORD-1001 $500
+leí offset 1 · COB-02 · ORD-1002 $120
+leí offset 2 · COB-03 · ORD-1003 $980
+leí offset 3 · COB-04 · ORD-1004 $75
+leí offset 4 · COB-05 · ORD-1005 $310
+leí offset 5 · COB-06 · ORD-1006 $1500
+conteo de lo que leyó el paso 1: wc -l=6 · grep -c=6 (se esperaban exactamente 6)
+-- su bitácora (stderr) --
+% Waiting for group rebalance
+% Group lnsv-facturacion rebalanced (memberid rdkafka-52455488-e745-49c8-b4d5-1cbff42ddf09): assigned: lnsv-cobros [0]
+% Reached end of topic lnsv-cobros [0] at offset 6
+
+========== 2. Justo después: ¿qué cree el grupo?  [05:23:01] ==========
+$ kafka-consumer-groups.sh --bootstrap-server localhost:19092 --describe --group lnsv-facturacion
+
+GROUP            TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                  HOST            CLIENT-ID
+lnsv-facturacion lnsv-cobros     0          -               6               -               rdkafka-52455488-e745-49c8-b4d5-1cbff42ddf09 /172.21.0.1     rdkafka
+
+GROUP            COORDINATOR (ID)          ASSIGNMENT-STRATEGY  STATE                #MEMBERS
+lnsv-facturacion 127.0.0.1:19092  (1)      range                Stable               1
+
+========== 3. Esperar el session.timeout.ms (10 s) y volver a preguntar  [05:23:03] ==========
+
+Consumer group 'lnsv-facturacion' has no active members.
+
+Consumer group 'lnsv-facturacion' has no active members.
+
+GROUP            COORDINATOR (ID)          ASSIGNMENT-STRATEGY  STATE                #MEMBERS
+lnsv-facturacion 127.0.0.1:19092  (1)      -                    Empty                0
+sin offset confirmado (CURRENT-OFFSET: sin renglón)
+
+========== 4. Llega un consumidor NUEVO del mismo grupo  [05:23:17] ==========
+$ kcat -b 127.0.0.1:19092 -X auto.offset.reset=earliest -c 6 -f 'leí offset %o · %k · %s\n' -G lnsv-facturacion lnsv-cobros
+% Waiting for group rebalance
+% Group lnsv-facturacion rebalanced (memberid rdkafka-b826617f-6eff-4ba2-82bf-9d7cfadadc6f): assigned: lnsv-cobros [0]
+% Group lnsv-facturacion rebalanced (memberid rdkafka-b826617f-6eff-4ba2-82bf-9d7cfadadc6f): revoked: lnsv-cobros [0]
+leí offset 0 · COB-01 · ORD-1001 $500
+leí offset 1 · COB-02 · ORD-1002 $120
+leí offset 2 · COB-03 · ORD-1003 $980
+leí offset 3 · COB-04 · ORD-1004 $75
+leí offset 4 · COB-05 · ORD-1005 $310
+leí offset 5 · COB-06 · ORD-1006 $1500
+conteo de lo que leyó el paso 4: wc -l=6 · grep -c=6 (se esperaban exactamente 6)
+
+========== 5. Ahora sí hay offset confirmado  [05:23:18] ==========
+
+Consumer group 'lnsv-facturacion' has no active members.
+
+GROUP            TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+lnsv-facturacion lnsv-cobros     0          6               6               0               -               -               -
+
+========== 6. Llegan 2 cobros más  [05:23:19] ==========
+
+Consumer group 'lnsv-facturacion' has no active members.
+
+GROUP            TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+lnsv-facturacion lnsv-cobros     0          6               8               2               -               -               -
+$ kcat -b 127.0.0.1:19092 -X auto.offset.reset=earliest -c 2 -f 'leí offset %o · %k · %s\n' -G lnsv-facturacion lnsv-cobros
+% Waiting for group rebalance
+% Group lnsv-facturacion rebalanced (memberid rdkafka-0e5c495b-e4d7-4272-a73d-1c0b37895bb2): assigned: lnsv-cobros [0]
+% Group lnsv-facturacion rebalanced (memberid rdkafka-0e5c495b-e4d7-4272-a73d-1c0b37895bb2): revoked: lnsv-cobros [0]
+leí offset 6 · COB-07 · ORD-1007 $220
+leí offset 7 · COB-08 · ORD-1008 $640
+conteo de lo que leyó el paso 6: wc -l=2 · grep -c=2 (se esperaban exactamente 2)
+
+Consumer group 'lnsv-facturacion' has no active members.
+
+GROUP            TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+lnsv-facturacion lnsv-cobros     0          8               8               0               -               -               -

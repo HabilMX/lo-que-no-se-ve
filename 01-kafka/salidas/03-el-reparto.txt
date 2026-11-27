@@ -1,0 +1,127 @@
+
+========== a. Entra A  [05:23:24] ==========
+$ kcat -b 127.0.0.1:19092 -X auto.offset.reset=earliest -X session.timeout.ms=10000 -X heartbeat.interval.ms=1000 -f '%p · offset %o · %k · %s\n' -G lnsv-envios lnsv-ordenes
+-- A leyó --
+05:23:24 A 2 · offset 0 · ORD-1003 · creada
+05:23:24 A 2 · offset 1 · ORD-1003 · pagada
+05:23:24 A 2 · offset 2 · ORD-1003 · enviada
+05:23:24 A 1 · offset 0 · ORD-1001 · creada
+05:23:24 A 1 · offset 1 · ORD-1001 · pagada
+05:23:24 A 1 · offset 2 · ORD-1001 · enviada
+05:23:24 A 0 · offset 0 · ORD-1002 · creada
+05:23:24 A 0 · offset 1 · ORD-1002 · pagada
+05:23:24 A 0 · offset 2 · ORD-1002 · enviada
+conteo de lo que leyó A al entrar: wc -l=9 · grep -c=9 (se esperaban exactamente 9)
+-- bitácora de A --
+05:23:24 A % Waiting for group rebalance
+05:23:24 A % Group lnsv-envios rebalanced (memberid rdkafka-4fbb8985-a976-407b-89bb-f01f68c52e64): assigned: lnsv-ordenes [0], lnsv-ordenes [1], lnsv-ordenes [2]
+05:23:24 A % Reached end of topic lnsv-ordenes [2] at offset 3
+05:23:25 A % Reached end of topic lnsv-ordenes [1] at offset 3
+05:23:25 A % Reached end of topic lnsv-ordenes [0] at offset 3
+
+========== b. Entra B (mismo grupo)  [05:23:30] ==========
+-- bitácora de A --
+05:23:24 A % Waiting for group rebalance
+05:23:24 A % Group lnsv-envios rebalanced (memberid rdkafka-4fbb8985-a976-407b-89bb-f01f68c52e64): assigned: lnsv-ordenes [0], lnsv-ordenes [1], lnsv-ordenes [2]
+05:23:24 A % Reached end of topic lnsv-ordenes [2] at offset 3
+05:23:25 A % Reached end of topic lnsv-ordenes [1] at offset 3
+05:23:25 A % Reached end of topic lnsv-ordenes [0] at offset 3
+05:23:30 A % Group lnsv-envios rebalanced (memberid rdkafka-4fbb8985-a976-407b-89bb-f01f68c52e64): revoked: lnsv-ordenes [0], lnsv-ordenes [1], lnsv-ordenes [2]
+05:23:30 A % Group lnsv-envios rebalanced (memberid rdkafka-4fbb8985-a976-407b-89bb-f01f68c52e64): assigned: lnsv-ordenes [2]
+05:23:31 A % Reached end of topic lnsv-ordenes [2] at offset 3
+-- bitácora de B --
+05:23:30 B % Waiting for group rebalance
+05:23:30 B % Group lnsv-envios rebalanced (memberid rdkafka-2787524a-2b64-402a-a729-c59499804bb7): assigned: lnsv-ordenes [0], lnsv-ordenes [1]
+05:23:31 B % Reached end of topic lnsv-ordenes [0] at offset 3
+05:23:31 B % Reached end of topic lnsv-ordenes [1] at offset 3
+$ kafka-consumer-groups.sh --bootstrap-server localhost:19092 --describe --group lnsv-envios --members --verbose
+
+GROUP           CONSUMER-ID                                  HOST            CLIENT-ID       #PARTITIONS     CURRENT-EPOCH   CURRENT-ASSIGNMENT   TARGET-EPOCH    TARGET-ASSIGNMENT   
+lnsv-envios     rdkafka-4fbb8985-a976-407b-89bb-f01f68c52e64 /172.21.0.1     rdkafka         1               -               lnsv-ordenes:2       -               -                   
+lnsv-envios     rdkafka-2787524a-2b64-402a-a729-c59499804bb7 /172.21.0.1     rdkafka         2               -               lnsv-ordenes:0,1     -               -                   
+
+GROUP           TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                  HOST            CLIENT-ID
+lnsv-envios     lnsv-ordenes    0          3               3               0               rdkafka-2787524a-2b64-402a-a729-c59499804bb7 /172.21.0.1     rdkafka
+lnsv-envios     lnsv-ordenes    1          3               3               0               rdkafka-2787524a-2b64-402a-a729-c59499804bb7 /172.21.0.1     rdkafka
+lnsv-envios     lnsv-ordenes    2          3               3               0               rdkafka-4fbb8985-a976-407b-89bb-f01f68c52e64 /172.21.0.1     rdkafka
+B tiene: 0 1 
+
+========== c. B muere sin avisar  [05:23:40] ==========
+[05:23:41] MURIÓ B
+[05:23:41] escritos 9 eventos nuevos
+eventos nuevos en las particiones de B: 6
+-- a los 4 s: ¿qué ve el grupo? --
+
+GROUP           TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                  HOST            CLIENT-ID
+lnsv-envios     lnsv-ordenes    0          3               3               0               rdkafka-2787524a-2b64-402a-a729-c59499804bb7 /172.21.0.1     rdkafka
+lnsv-envios     lnsv-ordenes    1          3               9               6               rdkafka-2787524a-2b64-402a-a729-c59499804bb7 /172.21.0.1     rdkafka
+lnsv-envios     lnsv-ordenes    2          6               6               0               rdkafka-4fbb8985-a976-407b-89bb-f01f68c52e64 /172.21.0.1     rdkafka
+-- A ha leído hasta ahora --
+05:23:24 A 2 · offset 0 · ORD-1003 · creada
+05:23:24 A 2 · offset 1 · ORD-1003 · pagada
+05:23:24 A 2 · offset 2 · ORD-1003 · enviada
+05:23:24 A 1 · offset 0 · ORD-1001 · creada
+05:23:24 A 1 · offset 1 · ORD-1001 · pagada
+05:23:24 A 1 · offset 2 · ORD-1001 · enviada
+05:23:24 A 0 · offset 0 · ORD-1002 · creada
+05:23:24 A 0 · offset 1 · ORD-1002 · pagada
+05:23:24 A 0 · offset 2 · ORD-1002 · enviada
+05:23:41 A 2 · offset 3 · ORD-2002 · creada
+05:23:41 A 2 · offset 4 · ORD-2002 · pagada
+05:23:41 A 2 · offset 5 · ORD-2002 · enviada
+a los 4 s: LAG en las particiones de B = 6 · A ya leyó de ellas = 0
+
+========== d. Esperar a que venza el plazo de B  [05:23:47] ==========
+-- bitácora de A --
+05:23:24 A % Waiting for group rebalance
+05:23:24 A % Group lnsv-envios rebalanced (memberid rdkafka-4fbb8985-a976-407b-89bb-f01f68c52e64): assigned: lnsv-ordenes [0], lnsv-ordenes [1], lnsv-ordenes [2]
+05:23:24 A % Reached end of topic lnsv-ordenes [2] at offset 3
+05:23:25 A % Reached end of topic lnsv-ordenes [1] at offset 3
+05:23:25 A % Reached end of topic lnsv-ordenes [0] at offset 3
+05:23:30 A % Group lnsv-envios rebalanced (memberid rdkafka-4fbb8985-a976-407b-89bb-f01f68c52e64): revoked: lnsv-ordenes [0], lnsv-ordenes [1], lnsv-ordenes [2]
+05:23:30 A % Group lnsv-envios rebalanced (memberid rdkafka-4fbb8985-a976-407b-89bb-f01f68c52e64): assigned: lnsv-ordenes [2]
+05:23:31 A % Reached end of topic lnsv-ordenes [2] at offset 3
+05:23:42 A % Reached end of topic lnsv-ordenes [2] at offset 6
+05:23:51 A % Group lnsv-envios rebalanced (memberid rdkafka-4fbb8985-a976-407b-89bb-f01f68c52e64): revoked: lnsv-ordenes [2]
+05:23:51 A % Group lnsv-envios rebalanced (memberid rdkafka-4fbb8985-a976-407b-89bb-f01f68c52e64): assigned: lnsv-ordenes [0], lnsv-ordenes [1], lnsv-ordenes [2]
+05:23:51 A % Reached end of topic lnsv-ordenes [2] at offset 6
+05:23:51 A % Reached end of topic lnsv-ordenes [0] at offset 3
+05:23:51 A % Reached end of topic lnsv-ordenes [1] at offset 9
+-- A leyó (la hora de la izquierda es cuándo) --
+05:23:24 A 2 · offset 0 · ORD-1003 · creada
+05:23:24 A 2 · offset 1 · ORD-1003 · pagada
+05:23:24 A 2 · offset 2 · ORD-1003 · enviada
+05:23:24 A 1 · offset 0 · ORD-1001 · creada
+05:23:24 A 1 · offset 1 · ORD-1001 · pagada
+05:23:24 A 1 · offset 2 · ORD-1001 · enviada
+05:23:24 A 0 · offset 0 · ORD-1002 · creada
+05:23:24 A 0 · offset 1 · ORD-1002 · pagada
+05:23:24 A 0 · offset 2 · ORD-1002 · enviada
+05:23:41 A 2 · offset 3 · ORD-2002 · creada
+05:23:41 A 2 · offset 4 · ORD-2002 · pagada
+05:23:41 A 2 · offset 5 · ORD-2002 · enviada
+05:23:51 A 1 · offset 3 · ORD-2001 · creada
+05:23:51 A 1 · offset 4 · ORD-2003 · creada
+05:23:51 A 1 · offset 5 · ORD-2001 · pagada
+05:23:51 A 1 · offset 6 · ORD-2003 · pagada
+05:23:51 A 1 · offset 7 · ORD-2001 · enviada
+05:23:51 A 1 · offset 8 · ORD-2003 · enviada
+al final: A leyó de las particiones de B = 6 (se esperaban exactamente 6)
+
+GROUP           CONSUMER-ID                                  HOST            CLIENT-ID       #PARTITIONS     CURRENT-EPOCH   CURRENT-ASSIGNMENT   TARGET-EPOCH    TARGET-ASSIGNMENT   
+lnsv-envios     rdkafka-4fbb8985-a976-407b-89bb-f01f68c52e64 /172.21.0.1     rdkafka         3               -               lnsv-ordenes:0,1,2   -               -                   
+
+GROUP           TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                  HOST            CLIENT-ID
+lnsv-envios     lnsv-ordenes    0          3               3               0               rdkafka-4fbb8985-a976-407b-89bb-f01f68c52e64 /172.21.0.1     rdkafka
+lnsv-envios     lnsv-ordenes    1          9               9               0               rdkafka-4fbb8985-a976-407b-89bb-f01f68c52e64 /172.21.0.1     rdkafka
+lnsv-envios     lnsv-ordenes    2          6               6               0               rdkafka-4fbb8985-a976-407b-89bb-f01f68c52e64 /172.21.0.1     rdkafka
+
+========== e. A se va limpio (SIGTERM: cierra, confirma y se despide)  [05:24:02] ==========
+05:23:51 A % Reached end of topic lnsv-ordenes [0] at offset 3
+05:23:51 A % Reached end of topic lnsv-ordenes [1] at offset 9
+05:24:02 A % Group lnsv-envios rebalanced (memberid rdkafka-4fbb8985-a976-407b-89bb-f01f68c52e64): revoked: lnsv-ordenes [0], lnsv-ordenes [1], lnsv-ordenes [2]
+
+Consumer group 'lnsv-envios' has no active members.
+
+GROUP           COORDINATOR (ID)          ASSIGNMENT-STRATEGY  STATE                #MEMBERS
+lnsv-envios     127.0.0.1:19092  (1)      -                    Empty                0

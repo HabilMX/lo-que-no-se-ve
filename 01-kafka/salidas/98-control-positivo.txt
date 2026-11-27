@@ -1,0 +1,7 @@
+
+========== Tópico vacío a propósito  [05:22:42] ==========
+Created topic lnsv-control-vacio.
+-- se le exige 1 línea a una lectura vacía: tiene que decir FALLÓ --
+conteo de la lectura del tópico vacío: wc -l=0 · grep -c=0 (se esperaban al menos 1)
+
+FALLÓ: la lectura del tópico vacío: se esperaban al menos 1 líneas y hay 0

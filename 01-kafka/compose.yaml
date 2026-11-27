@@ -1,0 +1,44 @@
+# «Lo que no se ve · Kafka» — un solo Kafka para los experimentos del artículo.
+#
+# Se levanta con 00-levantar.sh (NO a mano), que antes revisa que el puerto 19092 esté libre:
+#   docker compose -p lnsv -f compose.yaml up -d --wait
+#
+# Misma imagen que el curso «Ni una orden perdida» (infra/compose.yaml, lecciones 28 a 30): la oficial del
+# proyecto Apache Kafka, en modo KRaft (un nodo que es broker y controlador, sin ZooKeeper).
+# Diferencias con la del curso, a propósito:
+#   - Escucha en 19092, publicado solo en 127.0.0.1, y se anuncia como 127.0.0.1:19092 (no «localhost»: puede
+#     resolverse a ::1, donde no hay nada, y kcat se rinde). Así kcat lo alcanza desde la máquina.
+#   - No crea tópicos solos: cada experimento crea los suyos, todos con prefijo «lnsv-».
+#   - Sin volumen: al bajarla (99-bajar.sh) no queda nada.
+name: lnsv
+
+services:
+  kafka:
+    # latest a propósito: 00-levantar.sh imprime la versión que quedó. Las salidas publicadas se midieron
+    # el 27-nov-2026 con Apache Kafka 4.3.1; con otra versión pueden variar en detalle.
+    image: apache/kafka:latest
+    ports: ["127.0.0.1:19092:19092"]
+    environment:
+      CLUSTER_ID: 4L6g3nShT-eMCtK--X86sw
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://127.0.0.1:19092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      # Un solo nodo: los tópicos internos (offsets de los grupos, transacciones) llevan una sola copia
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      # Que un grupo nuevo no espere 3 s a ver si llega alguien más: los tiempos del experimento 3 se leen mejor
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_HEAP_OPTS: "-Xms512m -Xmx512m"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:19092 >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 30s
+      retries: 30

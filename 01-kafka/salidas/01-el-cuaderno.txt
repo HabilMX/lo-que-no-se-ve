@@ -1,0 +1,56 @@
+
+========== 1. Crear el tópico con 3 particiones  [05:22:44] ==========
+$ kafka-topics.sh --bootstrap-server localhost:19092 --create --topic lnsv-ordenes --partitions 3 --replication-factor 1
+Created topic lnsv-ordenes.
+Topic: lnsv-ordenes	TopicId: 9wHzBD7_Tv6QsuJCVNrvMQ	PartitionCount: 3	ReplicationFactor: 1	Configs: min.insync.replicas=1
+	Topic: lnsv-ordenes	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: lnsv-ordenes	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: lnsv-ordenes	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+
+========== 2. Escribir 9 eventos: 3 órdenes, 3 momentos cada una (llave = número de orden)  [05:22:47] ==========
+$ kcat -P -b 127.0.0.1:19092 -t lnsv-ordenes -K: -X partitioner=murmur2_random <<EOF ... EOF
+escritos (código de salida 0)
+
+========== 3. Primera lectura, desde el principio  [05:22:47] ==========
+$ kcat -C -b 127.0.0.1:19092 -t lnsv-ordenes -o beginning -e -q -f 'partición %p · offset %o · %k · %s\n'
+partición 0 · offset 0 · ORD-1002 · creada
+partición 0 · offset 1 · ORD-1002 · pagada
+partición 0 · offset 2 · ORD-1002 · enviada
+partición 1 · offset 0 · ORD-1001 · creada
+partición 1 · offset 1 · ORD-1001 · pagada
+partición 1 · offset 2 · ORD-1001 · enviada
+partición 2 · offset 0 · ORD-1003 · creada
+partición 2 · offset 1 · ORD-1003 · pagada
+partición 2 · offset 2 · ORD-1003 · enviada
+conteo de la primera lectura: wc -l=9 · grep -c=9 (se esperaban exactamente 9)
+
+========== 4. Segunda lectura: ¿leer lo borró?  [05:22:47] ==========
+partición 0 · offset 0 · ORD-1002 · creada
+partición 0 · offset 1 · ORD-1002 · pagada
+partición 0 · offset 2 · ORD-1002 · enviada
+partición 1 · offset 0 · ORD-1001 · creada
+partición 1 · offset 1 · ORD-1001 · pagada
+partición 1 · offset 2 · ORD-1001 · enviada
+partición 2 · offset 0 · ORD-1003 · creada
+partición 2 · offset 1 · ORD-1003 · pagada
+partición 2 · offset 2 · ORD-1003 · enviada
+conteo de la segunda lectura: wc -l=9 · grep -c=9 (se esperaban exactamente 9)
+-- ¿idénticas una vez ordenadas? --
+sí, idénticas
+
+========== 5. Agrupado por partición (el orden dentro de cada una)  [05:22:48] ==========
+partición 0 · offset 0 · ORD-1002 · creada
+partición 0 · offset 1 · ORD-1002 · pagada
+partición 0 · offset 2 · ORD-1002 · enviada
+partición 1 · offset 0 · ORD-1001 · creada
+partición 1 · offset 1 · ORD-1001 · pagada
+partición 1 · offset 2 · ORD-1001 · enviada
+partición 2 · offset 0 · ORD-1003 · creada
+partición 2 · offset 1 · ORD-1003 · pagada
+partición 2 · offset 2 · ORD-1003 · enviada
+
+========== 6. ¿Dónde termina cada partición?  [05:22:48] ==========
+$ kafka-get-offsets.sh --bootstrap-server localhost:19092 --topic lnsv-ordenes
+lnsv-ordenes:0:3
+lnsv-ordenes:1:3
+lnsv-ordenes:2:3
