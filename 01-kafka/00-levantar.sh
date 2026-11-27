@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Levanta el Kafka de los experimentos. Solo en una máquina donde nada más use el puerto 19092.
 # Orden completo:  ./00-levantar.sh && ./01-el-cuaderno.sh && ./02-el-que-muere-sin-avisar.sh \
-#                  && ./03-el-reparto.sh ; ./99-bajar.sh   (99 borra el contenedor: pedir el sí antes)
+#                  && ./03-el-reparto.sh ; CONFIRMAR_BAJA=si ./99-bajar.sh   (99 borra el contenedor y sus datos)
 . "$(dirname "$0")/comun.sh"
 registrar 00-levantar
 

@@ -12,7 +12,7 @@
 #      (hora en que A los leyó) contra la hora de la muerte de B miden el hueco.
 # Guardas del fenómeno (no solo de cantidad): B tuvo al menos una partición; a las particiones de B les tocaron
 # eventos nuevos; a los 4 s el LAG de esas particiones es igual a esos eventos y A no ha leído ninguno; al final
-# A leyó exactamente esos eventos. En la corrida publicada (run4) fueron 6: a B le tocaron la 0 y la 1, y los 6 cayeron en la 1.
+# A leyó exactamente esos eventos. En la corrida de salidas/03-el-reparto.txt fueron 6: a B le tocaron la 0 y la 1, y los 6 cayeron en la 1.
 # Los consumidores corren con el protocolo de grupo «classic» (el valor por omisión de librdkafka) y su
 # asignador por omisión (range,roundrobin), que es de los que sueltan todo y vuelven a repartir.
 . "$(dirname "$0")/comun.sh"
