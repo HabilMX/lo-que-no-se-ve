@@ -13,3 +13,6 @@ verificar-publicable.sh linguist-detectable=false
 # se publica- y ademas describe como funciona la puerta: que busca, que exceptua y
 # donde falla cerrado. Vive en el repositorio de trabajo, que es donde se usa.
 verificar-publicable.sh export-ignore
+
+# La revision del bash de la Mac la llama verificar-publicable.sh: viaja con el y no se publica.
+herramientas export-ignore

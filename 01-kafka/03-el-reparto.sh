@@ -93,7 +93,7 @@ echo "-- A ha leído hasta ahora --"; cat "$SALIDAS/03-A.out"
 LAG_B=0; LEIDOS_B=0
 for p in $BPART; do
   l=$(lag_de "$SALIDAS/03-a-los-4s.txt" "$p")
-  case "$l" in ''|*[!0-9]*) fallar "no encontré el LAG de la partición $p (vale «$l»)";; esac
+  case "$l" in ''|*[!0-9]*) fallar "no encontré el LAG de la partición $p (vale «${l}»)";; esac
   LAG_B=$(( LAG_B + l ))
   LEIDOS_B=$(( LEIDOS_B + $(leidos_por_A "$p" "$(fin_de "$SALIDAS/03-antes.txt" "$p")") ))
 done
